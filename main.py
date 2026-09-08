@@ -156,10 +156,13 @@ def sanitize_filename(name: str) -> str:
     name = re.sub(r"\s+", " ", name)
     return name.strip()
 
-def save_notes(notes, title):
+def save_notes(notes, title, index=None):
     os.makedirs(config.OUTPUT_DIR, exist_ok=True)
 
     title = sanitize_filename(title)
+
+    if index is not None:
+        title = f"{index:02d} - {title}"
 
     with open(f"{config.OUTPUT_DIR}/{title}.md", "w", encoding="utf-8") as f:
         f.write(notes)
@@ -203,14 +206,14 @@ def delete_notebook(page):
 
     logger.info("✅ Notebook deleted.")
 
-def process_video(url, title, page, prompt):
+def process_video(url, title, page, prompt, index=None):
     create_notebook(page)
     import_youtube(page, url)
     wait_for_summary(page)
     time.sleep(config.SUMMARY_WAIT)
     send_prompt(page, prompt)
     notes = wait_for_response(page)
-    save_notes(notes, title)
+    save_notes(notes, title, index)
     delete_notebook(page)
     logger.info(f"Finished: {title}")
 
@@ -253,7 +256,8 @@ def main():
                         video["url"],
                         video["title"],
                         page,
-                        prompt
+                        prompt,
+                        i
                     )
 
                     processed += 1
