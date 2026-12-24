@@ -6,6 +6,7 @@ from yt_dlp import YoutubeDL
 import re
 import config
 import logging
+from urllib.parse import urlparse
 
 os.makedirs(config.LOG_DIR, exist_ok=True)
 
@@ -75,11 +76,36 @@ def open_notebooklm(page):
     page.goto(config.NOTEBOOKLM_URL)
     page.wait_for_load_state("domcontentloaded")
 
-def create_notebook(page):
+def is_notebooklm_url(url: str) -> bool:
+    """Return True only for URLs hosted on the official NotebookLM domain."""
+    return urlparse(url).hostname == "notebooklm.google.com"
+
+
+def create_notebook(page) -> str:
+    """Create a notebook and return its exact URL for later identity checks."""
     logger.info("Creating a new notebook...")
+    starting_url = page.url
+
     create_card = page.get_by_label("Create new notebook")
     create_card.wait_for(state="visible")
     create_card.click()
+
+    # Do not guess which notebook was created. Capture the URL reached by this
+    # exact create action, and fail safely if navigation cannot be identified.
+    page.wait_for_url(
+        lambda current_url: current_url != starting_url,
+        timeout=60000
+    )
+
+    notebook_url = page.url
+    if not is_notebooklm_url(notebook_url) or notebook_url == starting_url:
+        raise RuntimeError(
+            "Could not verify the newly created NotebookLM notebook URL; "
+            "automatic cleanup must remain disabled."
+        )
+
+    logger.info("Created notebook at verified URL: %s", notebook_url)
+    return notebook_url
 
 def import_youtube(page, url):
     logger.info("Importing YouTube video...")
@@ -192,7 +218,8 @@ def return_to_homepage(page):
     page.get_by_label("Create new notebook").wait_for(timeout=60000)
 
 def process_video(url, title, page, prompt, index=None):
-    create_notebook(page)
+    notebook_url = create_notebook(page)
+    logger.info("Processing notebook: %s", notebook_url)
     import_youtube(page, url)
     wait_for_summary(page)
     time.sleep(config.SUMMARY_WAIT)
