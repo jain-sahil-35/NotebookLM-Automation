@@ -156,18 +156,24 @@ def sanitize_filename(name: str) -> str:
     name = re.sub(r"\s+", " ", name)
     return name.strip()
 
-def save_notes(notes, title, index=None):
-    os.makedirs(config.OUTPUT_DIR, exist_ok=True)
-
-    title = sanitize_filename(title)
+def get_output_path(title: str, index=None) -> str:
+    """Return the exact output path used for a video's Markdown notes."""
+    filename = sanitize_filename(title)
 
     if index is not None:
-        title = f"{index:02d} - {title}"
+        filename = f"{index:02d} - {filename}"
 
-    with open(f"{config.OUTPUT_DIR}/{title}.md", "w", encoding="utf-8") as f:
+    return os.path.join(config.OUTPUT_DIR, f"{filename}.md")
+
+
+def save_notes(notes, title, index=None):
+    os.makedirs(config.OUTPUT_DIR, exist_ok=True)
+    output_path = get_output_path(title, index)
+
+    with open(output_path, "w", encoding="utf-8") as f:
         f.write(notes)
 
-    logger.info(f"✅ Saved: {title}.md")
+    logger.info(f"✅ Saved: {os.path.basename(output_path)}")
 
 def delete_notebook(page):
 
@@ -217,10 +223,9 @@ def process_video(url, title, page, prompt, index=None):
     delete_notebook(page)
     logger.info(f"Finished: {title}")
 
-def note_exists(title: str) -> bool:
-    title = sanitize_filename(title)
-    path = os.path.join(config.OUTPUT_DIR, f"{title}.md")
-    return os.path.exists(path)
+def note_exists(title: str, index=None) -> bool:
+    """Check for notes using the same filename convention as save_notes()."""
+    return os.path.exists(get_output_path(title, index))
 
 def main():
 
@@ -247,7 +252,7 @@ def main():
             for i, video in enumerate(playlist, start=1):
                 logger.info(f"\n[{i}/{len(playlist)}] {video['title']}")
 
-                if note_exists(video["title"]):
+                if note_exists(video["title"], i):
                     logger.info(f"⏭ Skipping: {video['title']}")
                     continue
 
