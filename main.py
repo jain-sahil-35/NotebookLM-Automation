@@ -175,42 +175,21 @@ def save_notes(notes, title, index=None):
 
     logger.info(f"✅ Saved: {os.path.basename(output_path)}")
 
-def delete_notebook(page):
+def return_to_homepage(page):
+    """
+    Return to the NotebookLM homepage without deleting anything.
 
-    logger.info("Returning to homepage...")
-
+    Automatic deletion is intentionally disabled until the automation can
+    identify the exact notebook it created and verify that identity before
+    acting. This avoids accidentally deleting a user's existing notebook.
+    """
+    logger.info(
+        "Automatic notebook deletion is disabled for safety. "
+        "Returning to the NotebookLM homepage; the generated notebook is retained."
+    )
     page.goto(config.NOTEBOOKLM_URL)
     page.wait_for_load_state("domcontentloaded")
-
-    logger.info("Waiting for notebook list...")
-
-    page.get_by_role(
-        "button",
-        name="Project Actions Menu"
-    ).wait_for(timeout=60000)
-
-    logger.info("Deleting notebook...")
-
-    page.get_by_role(
-        "button",
-        name="Project Actions Menu"
-    ).click()
-
-    page.get_by_role(
-        "menuitem",
-        name="Delete"
-    ).click()
-
-    page.get_by_role(
-        "button",
-        name="Delete"
-    ).click()
-
-    page.get_by_label(
-        "Create new notebook"
-    ).wait_for(timeout=60000)
-
-    logger.info("✅ Notebook deleted.")
+    page.get_by_label("Create new notebook").wait_for(timeout=60000)
 
 def process_video(url, title, page, prompt, index=None):
     create_notebook(page)
@@ -220,7 +199,7 @@ def process_video(url, title, page, prompt, index=None):
     send_prompt(page, prompt)
     notes = wait_for_response(page)
     save_notes(notes, title, index)
-    delete_notebook(page)
+    return_to_homepage(page)
     logger.info(f"Finished: {title}")
 
 def note_exists(title: str, index=None) -> bool:
