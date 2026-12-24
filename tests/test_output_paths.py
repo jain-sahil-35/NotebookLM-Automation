@@ -37,6 +37,16 @@ class OutputPathTests(unittest.TestCase):
         path = main.get_output_path("../Lecture: 1", 2)
         self.assertEqual(os.path.basename(path), "02 - ..-Lecture- 1.md")
 
+    def test_accepts_official_notebooklm_host(self):
+        self.assertTrue(
+            main.is_notebooklm_url("https://notebooklm.google.com/notebook/abc123")
+        )
+
+    def test_rejects_lookalike_notebooklm_hosts(self):
+        self.assertFalse(main.is_notebooklm_url("https://notebooklm.google.com.evil.test/notebook/abc"))
+        self.assertFalse(main.is_notebooklm_url("https://evil.test/notebooklm.google.com"))
+        self.assertFalse(main.is_notebooklm_url("https://google.com"))
+
 
 if __name__ == "__main__":
     unittest.main()
